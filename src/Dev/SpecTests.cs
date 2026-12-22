@@ -19,7 +19,7 @@ public partial class AutoTest
 
     async Task Spec()
     {
-        await SpecFlow(); await SpecMovement(); await SpecWeapons(); await SpecRounds(); await SpecAttacks(); await SpecCondition(); await SpecInjury(); await SpecReset(); await SpecExtra();
+        await SpecFlow(); await SpecMovement(); await SpecWeapons(); await SpecRounds(); await SpecAttacks(); await SpecCondition(); await SpecInjury(); await SpecReset(); await SpecExtra(); await SpecLowFps();
     }
 
     async Task SpecFlow()

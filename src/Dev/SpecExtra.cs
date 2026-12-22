@@ -53,6 +53,25 @@ public partial class AutoTest
         Defaults();
     }
 
+    /// <summary>Documented fire rates must not depend on how fast the PC renders.</summary>
+    async Task SpecLowFps()
+    {
+        GD.Print("-- fire rates at low frame rates"); await Enter(AreaId.Approach); M.Clear(); Defaults(); P.Pitch = 0.3f;
+        foreach (int fps in new[] { 68, 45 })
+        {
+            Engine.MaxFps = fps; await Wait(0.3);
+            foreach (var id in new[] { WeaponId.Pistol9, WeaponId.Magnum500, WeaponId.Ak47, WeaponId.M249 })
+            {
+                P.Select(id); await Settle(); var g = L[id]; bool auto = g.Def.Automatic, down = false; g.Levels[0] = 5; g.Rounds = g.Def.Capacity; await Wait(0.5);
+                int n = Math.Min(g.Def.Capacity, auto ? 28 : 14), s0 = P.ShotsFired, seen = s0; double first = -1, last = -1, limit = P.Clock + 5; if (auto) Mouse(MouseButton.Left, true);
+                while (P.ShotsFired - s0 < n && P.Clock < limit) { if (!auto) { down = !down; Mouse(MouseButton.Left, down); } await Frames(1); if (P.ShotsFired != seen) { if (first < 0) first = P.Clock; last = P.Clock; seen = P.ShotsFired; } }
+                Mouse(MouseButton.Left, false); await Frames(2); float want = g.Def.BaseRate * 2, rate = (seen - s0 - 1) / (float)Math.Max(1e-3, last - first);
+                Check($"{g.Def.ShortName} keeps {N(want)} shots/s at {fps} FPS", MathF.Abs(rate / want - 1) < 0.05f, N(rate)); g.Levels[0] = 0;
+            }
+        }
+        Engine.MaxFps = 0; Defaults(); P.Pitch = 0;
+    }
+
     async Task<float> LossOver(Walker w, bool liver)
     {
         if (liver) for (int s = 1; s <= 2; s++) w.Main[s].Damage().Trauma(new Vector3(0.0f, 1.155f, -0.018f), new Vector3(0.09f, 1.155f, -0.018f), 0.055f);

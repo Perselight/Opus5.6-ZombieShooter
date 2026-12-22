@@ -268,7 +268,8 @@ public partial class Player : Node3D
                     int guard = 0;
                     while (g.Rounds > 0 && Clock >= g.NextFire && guard++ < 4)
                     {
-                        double step = 1.0 / g.Rate; g.NextFire = (Clock - g.NextFire < 0.05 && g.Def.Automatic ? g.NextFire : Clock) + step;
+                        // count from the moment the gun became ready, not from the frame that noticed it, so rates hold at low frame rates
+                        double step = 1.0 / g.Rate; g.NextFire = (Clock - g.NextFire < (g.Def.Automatic ? 0.05 : dt) ? g.NextFire : Clock) + step;
                         FireShot(g); if (!g.Def.Automatic) { _fireBuf = 0; break; }
                     }
                 }

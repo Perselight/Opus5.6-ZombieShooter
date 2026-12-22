@@ -20,7 +20,7 @@ public partial class AutoTest : Node
         try
         {
             await Frames(20);
-            foreach (var n in _name.Split(',')) { GD.Print($"== {n}"); switch (n) { case "tour": await Tour(); break; case "weapons": await WeaponsView(); break; case "cards": await Cards(); break; case "spec": await Spec(); break; case "perf": await Perf(); break; case "play": await Play(); break; case "body": await BodyView(); break; case "soak": await Soak(); break; case "hands": await Hands(); break; case "beauty": await Beauty(); break; case "extra": await SpecExtra(); break; case "hitch": await Hitch(); break; case "marks": await Marks(); break; case "horde": await Horde(); break; case "attack": await Attack(); break; case "walk": await Walk(); break; } }
+            foreach (var n in _name.Split(',')) { GD.Print($"== {n}"); switch (n) { case "tour": await Tour(); break; case "weapons": await WeaponsView(); break; case "cards": await Cards(); break; case "spec": await Spec(); break; case "perf": await Perf(); break; case "play": await Play(); break; case "body": await BodyView(); break; case "soak": await Soak(); break; case "hands": await Hands(); break; case "beauty": await Beauty(); break; case "extra": await SpecExtra(); break; case "lowfps": await SpecLowFps(); break; case "hitch": await Hitch(); break; case "marks": await Marks(); break; case "horde": await Horde(); break; case "attack": await Attack(); break; case "walk": await Walk(); break; } }
         }
         catch (Exception e) { GD.PrintErr("AUTOTEST EXCEPTION ", e); _fail++; }
         GD.Print($"AUTOTEST pass {_pass} fail {_fail}"); GetTree().Quit();
