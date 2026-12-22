@@ -70,8 +70,19 @@ public partial class DevBody : Node3D
 
 public static class Dev
 {
-    public static readonly string Dir = ProjectSettings.GlobalizePath("res://shots/");
-    static Dev() { System.IO.Directory.CreateDirectory(Dir); if (!System.IO.File.Exists(Dir + ".gdignore")) System.IO.File.WriteAllText(Dir + ".gdignore", ""); }
+    static string _dir;
+    /// <summary>Capture folder, created on first use: the project's shots folder, or the user folder in an exported game.</summary>
+    public static string Dir
+    {
+        get
+        {
+            if (_dir != null) return _dir;
+            _dir = OS.HasFeature("template") ? OS.GetUserDataDir() + "/shots/" : ProjectSettings.GlobalizePath("res://shots/");
+            System.IO.Directory.CreateDirectory(_dir);
+            if (!System.IO.File.Exists(_dir + ".gdignore")) System.IO.File.WriteAllText(_dir + ".gdignore", "");
+            return _dir;
+        }
+    }
     public static void Shot(Node n, string name) => n.GetViewport().GetTexture().GetImage().SavePng(Dir + name + ".png");
     public static bool Has(string arg) => Array.IndexOf(OS.GetCmdlineUserArgs(), arg) >= 0;
     public static string Value(string key)

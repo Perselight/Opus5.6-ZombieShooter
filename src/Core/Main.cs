@@ -43,8 +43,7 @@ public partial class Main : Node, IGameHost
 
     static Texture2D Still(string n)
     {
-        string p = $"res://art/card_{n}.png"; string abs = ProjectSettings.GlobalizePath(p); if (!System.IO.File.Exists(abs)) return null;
-        var im = Image.LoadFromFile(abs); if (im == null) return null; im.GenerateMipmaps(); return ImageTexture.CreateFromImage(im);
+        string p = $"res://art/card_{n}.png"; return ResourceLoader.Exists(p) ? GD.Load<Texture2D>(p) : null;
     }
 
     // ---- window ------------------------------------------------------------------------------

@@ -6,6 +6,8 @@ config_version=5
 [application]
 
 config/name="Nightglass"
+config/version="1.0.0"
+config/icon="res://art/icon.png"
 config/description="Single-player first-person zombie sandbox."
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.8", "C#", "Forward Plus")
