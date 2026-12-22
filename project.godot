@@ -1,0 +1,48 @@
+﻿; Engine configuration file.
+; Nightglass - everything in this project is generated procedurally from code.
+
+config_version=5
+
+[application]
+
+config/name="Nightglass"
+config/description="Single-player first-person zombie sandbox."
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.8", "C#", "Forward Plus")
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.016, 0.024, 0.03, 1)
+run/max_fps=0
+
+[audio]
+
+buses/default_bus_layout=""
+driver/output_latency=12
+
+[display]
+
+window/size/viewport_width=2560
+window/size/viewport_height=1440
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/vsync/vsync_mode=0
+
+[dotnet]
+
+project/assembly_name="Nightglass"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+common/physics_ticks_per_second=60
+common/max_physics_steps_per_frame=4
+
+[rendering]
+
+rendering_device/driver.windows="vulkan"
+renderer/rendering_method="forward_plus"
+anti_aliasing/quality/msaa_3d=1
+anti_aliasing/quality/screen_space_aa=2
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/positional_shadow/atlas_size=4096
+textures/default_filters/anisotropic_filtering_level=3
+environment/defaults/default_clear_color=Color(0.012, 0.018, 0.022, 1)

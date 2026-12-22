@@ -1,0 +1,226 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+
+uniform sampler3D noise3 : repeat_enable, filter_linear_mipmap;
+uniform int style = 0;                       // 0 standard, 1 armored, 2 giant, 3 runner, 4 player
+uniform vec3 jacket : source_color = vec3(0.27, 0.32, 0.27);
+uniform vec3 trouser : source_color = vec3(0.17, 0.20, 0.18);
+uniform vec3 boot : source_color = vec3(0.035, 0.035, 0.04);
+uniform vec3 skin : source_color = vec3(0.70, 0.68, 0.62);
+uniform float sleeve_end = 0.205;
+uniform float hem = 0.885;
+uniform float gore = 1.0;
+
+instance uniform vec4 look = vec4(0.5, 0.4, 0.5, 0.0);   // tone, grime, skin tone, seed
+
+varying vec3 rp;
+varying vec4 vc;
+varying vec3 tcol;
+varying float twet;
+
+const vec3 SH = vec3(0.178, 1.425, 0.01);
+const vec3 AD = vec3(0.669, -0.743, 0.0);
+const vec3 AB = vec3(0.743, 0.669, 0.0);
+
+vec3 tissue_color(float t) {
+	if (t < 1.5) return vec3(0.33, 0.036, 0.026);
+	if (t < 2.5) return vec3(0.66, 0.56, 0.42);
+	if (t < 4.5) return vec3(0.29, 0.016, 0.016);
+	if (t < 5.5) return vec3(0.24, 0.006, 0.014);
+	if (t < 7.5) return vec3(0.40, 0.10, 0.10);
+	if (t < 8.5) return vec3(0.20, 0.028, 0.020);
+	return vec3(0.66, 0.40, 0.37);
+}
+
+void vertex() {
+	rp = CUSTOM0.xyz;
+	vc = COLOR;
+	tcol = tissue_color(CUSTOM0.w);
+	twet = CUSTOM0.w > 1.5 && CUSTOM0.w < 2.5 ? 0.0 : 1.0;
+}
+
+vec3 bump(vec3 n, vec3 vpos, float h) {
+	vec3 dpx = dFdx(vpos), dpy = dFdy(vpos);
+	float hx = dFdx(h), hy = dFdy(h);
+	vec3 r1 = cross(dpy, n), r2 = cross(n, dpx);
+	float det = dot(dpx, r1);
+	vec3 g = sign(det) * (hx * r1 + hy * r2);
+	float gl = length(g), lim = abs(det) * 0.9;
+	g *= gl > lim ? lim / gl : 1.0;
+	return normalize(abs(det) * n - g);
+}
+
+float line(float d, float w) { return 1.0 - smoothstep(w * 0.7, w * 1.3, abs(d)); }
+
+void fragment() {
+	vec3 q = vec3(abs(rp.x), rp.y, rp.z);
+	float seed = look.w;
+	vec3 np = rp + vec3(seed * 1.7, seed * 0.9, seed * 2.3);
+	vec4 n1 = texture(noise3, np * 1.1);
+	vec4 n2 = texture(noise3, np * 4.3);
+	vec4 n3 = texture(noise3, np * 13.0);
+
+	bool arm = q.x > 0.275 || (q.x > 0.235 && q.y < 1.16);
+	float ta = dot(q - SH, AD);
+	float front = step(rp.z, 0.0);
+
+	vec3 col; float rough; float metal = 0.0; float h = 0.0; float spec = 0.4; vec3 emi = vec3(0.0);
+	int m;                                      // 0 skin 1 jacket 2 trousers 3 boots 4 vest 5 glove
+	if (arm) m = ta < 0.285 + sleeve_end ? 1 : (style == 4 ? 5 : 0);
+	else if (q.y < 0.150) m = 3;
+	else if (q.y < hem + 0.006 * sin(rp.x * 34.0 + rp.z * 21.0)) m = 2;
+	else if (q.y > 1.507 - 0.09 * (rp.z + 0.02)) m = 0;
+	else m = 1;
+	if (style == 1 && !arm && m <= 2 && q.y > 0.945 && q.y < 1.482 && q.x < (q.y > 1.40 ? 0.123 : 0.1615) && (q.y < 1.40 || q.x > 0.055 || q.y < 1.42)) m = 4;
+
+	if (m == 0) {
+		float mott = n2.r * 0.6 + n1.g * 0.4;
+		col = skin * mix(0.82, 1.08, look.z);
+		col = mix(col, col * vec3(0.80, 0.83, 0.86), smoothstep(0.45, 0.75, mott));
+		col = mix(col, col * vec3(0.72, 0.60, 0.62), smoothstep(0.56, 0.80, n1.r) * 0.7);
+		float vein = 1.0 - smoothstep(0.0, 0.035, abs(n2.b - 0.5));
+		col = mix(col, col * vec3(0.70, 0.76, 0.86), vein * 0.35);
+		// blank sockets sit in shadow
+		float eye = 1.0 - smoothstep(0.010, 0.030, length((vec3(q.x, rp.y, rp.z) - vec3(0.0325, 1.6695, -0.100)) * vec3(0.8, 1.0, 0.7)));
+		col *= 1.0 - 0.55 * eye * front;
+		rough = 0.52 + n3.r * 0.15; spec = 0.45;
+		h = (n3.r * 0.35 + n2.r * 0.8) * 0.0016;
+	} else if (m == 5) {
+		col = vec3(0.030, 0.033, 0.037) * (0.8 + 0.5 * n3.r);
+		float u = ta - 0.535;
+		if (dot(q - SH, AB) > 0.0055 && u > 0.066 && u < 0.092) col = vec3(0.075, 0.078, 0.082);
+		if (u < 0.018) col = vec3(0.05, 0.052, 0.055);
+		rough = 0.62; h = (n3.g * 0.5 + n3.r * 0.5) * 0.0010 + 0.0006 * line(fract(u * 26.0) - 0.5, 0.07);
+	} else if (m == 3) {
+		col = boot * (0.8 + 0.6 * n2.r);
+		rough = 0.42 + 0.25 * n3.r; h = n2.r * 0.002 + n3.r * 0.0008;
+		if (q.y < 0.024) { col *= 0.45; rough = 0.9; }
+		h += 0.0012 * line(fract(q.y * 46.0) - 0.5, 0.12) * step(rp.z, -0.012) * step(0.05, q.y);
+	} else {
+		// woven cloth with folds that gather at the joints
+		float fold = n1.b * 0.65 + n2.b * 0.35;
+		vec3 w = rp * 640.0;
+		float weave = (sin(w.x + w.z) * sin(w.y)) * 0.5 + 0.5;
+		float jg = max(1.0 - abs(ta - 0.285) * 9.0, 0.0) * float(arm) + max(1.0 - abs(q.y - 0.495) * 7.0, 0.0) * float(m == 2) + max(1.0 - abs(q.y - 1.03) * 8.0, 0.0) * 0.6;
+		h = fold * 0.0065 * (0.7 + jg) + n2.r * 0.0018 + weave * 0.00012;
+		rough = 0.86; spec = 0.25;
+		if (m == 1) {
+			col = jacket * mix(0.80, 1.12, look.x);
+			// seams, placket, pockets
+			float seam = line(rp.x - 0.004, 0.0022) * front * step(0.9, q.y);
+			seam = max(seam, line(q.y - 1.225, 0.0018) * step(0.035, q.x) * step(q.x, 0.115) * front * float(!arm));
+			seam = max(seam, line(ta - 0.020, 0.002) * step(0.17, q.x) * step(1.3, q.y));
+			seam = max(seam, line(dot(q - SH, AB) , 0.0015) * float(arm) * step(0.0, rp.z));
+			if (arm && ta > 0.285 + sleeve_end - 0.026) { col *= 0.78; h += 0.0008 * sin(rp.z * 900.0); }
+			if (style == 0) {
+				float patch_ = step(abs(rp.x + 0.072), 0.026) * step(abs(rp.y - 1.352), 0.014) * front;
+				col = mix(col, vec3(0.56, 0.57, 0.50) * (0.6 + 0.5 * n3.r), patch_ * 0.85);
+				col = mix(col, col * 0.7, line(q.y - 1.175, 0.010) * float(!arm) * 0.6);
+			} else if (style == 3) {
+				float sx = arm || q.x > 0.18 ? dot(q - SH, AB) - 0.030 : 1.0;
+				float st = 0.0;
+				if (arm || q.x > 0.205) st = max(line(rp.z - 0.024, 0.0075), line(rp.z + 0.004, 0.0075)) * step(0.01, dot(q - SH, AB));
+				else st = max(line(q.x - 0.104, 0.0075), line(q.x - 0.128, 0.0075)) * step(q.y, 1.44);
+				st *= step(ta, 0.285 + sleeve_end - 0.026);
+				col = mix(col, vec3(0.86, 0.85, 0.82), st);
+				rough = 0.58; spec = 0.45;
+				if (q.y < hem + 0.040 && !arm) { col = vec3(0.80, 0.79, 0.76) * 0.75; h += 0.0010 * sin(atan(rp.x, rp.z) * 90.0); }
+			} else if (style == 2) {
+				rough = 0.40 + 0.25 * n2.r; metal = 0.42; spec = 0.6;
+				float trim = line(q.y - 1.395, 0.010) * float(!arm) * step(0.03, q.x);
+				trim = max(trim, step(q.y, hem + 0.030) * float(!arm));
+				trim = max(trim, line(ta - 0.10, 0.012) * float(arm || q.x > 0.2));
+				col = mix(col, vec3(0.030, 0.026, 0.020), trim);
+				metal *= 1.0 - trim;
+			} else if (style == 4) {
+				float band = line(ta - 0.120, 0.016) * step(0.17, q.x);
+				col = mix(col, vec3(0.72, 0.34, 0.04), band * 0.9);
+				float strap = max(line(q.x - 0.082, 0.017), 0.0) * step(1.05, q.y) * float(!arm);
+				col = mix(col, vec3(0.022, 0.024, 0.026), strap);
+				h += strap * 0.0025;
+				col = mix(col, vec3(0.022, 0.024, 0.026), step(abs(q.y - 0.955), 0.021) * float(!arm));
+			}
+			col *= 1.0 - 0.45 * seam; h -= seam * 0.0012;
+		} else if (m == 4) {
+			col = vec3(0.020, 0.023, 0.027) * (0.8 + 0.5 * n2.r);
+			rough = 0.55; spec = 0.45;
+			h = n2.r * 0.0012 + n3.g * 0.0008;
+			float mol = line(fract(q.y * 21.0) - 0.5, 0.11) * step(q.y, 1.20);
+			h += 0.0016 * mol; col *= 1.0 + 0.35 * mol;
+			float ch = abs(rp.y - (1.268 + q.x * 0.78));
+			float cm = (1.0 - smoothstep(0.0155, 0.0185, ch)) * step(q.x, 0.098);
+			float ch2 = abs(rp.y - (1.322 + q.x * 0.78));
+			cm = max(cm, (1.0 - smoothstep(0.0045, 0.0065, ch2)) * step(q.x, 0.098));
+			cm *= smoothstep(0.35, 0.50, n2.g + 0.22);
+			col = mix(col, vec3(0.95, 0.66, 0.02), cm);
+			emi = vec3(0.95, 0.60, 0.02) * cm * 0.10;
+			rough = mix(rough, 0.35, cm);
+		} else {
+			col = trouser * mix(0.85, 1.12, look.x);
+			float side = line(rp.z - 0.002, 0.0022) * step(0.12, q.x);
+			if (style == 3) { float st = max(line(rp.z - 0.010, 0.006), line(rp.z + 0.012, 0.006)) * step(0.128 - 0.02 * step(q.y, 0.5), q.x); col = mix(col, vec3(0.80, 0.79, 0.76), st); }
+			col *= 1.0 - 0.4 * side; h -= side * 0.001;
+			float pocket = max(line(q.y - 0.70, 0.0018), line(q.y - 0.60, 0.0018)) * step(0.10, q.x) * step(abs(rp.z), 0.055);
+			if (style != 3) { col *= 1.0 - 0.4 * pocket; h -= pocket * 0.001; }
+		}
+		col *= 0.84 + 0.30 * n1.r;
+		col *= 0.965 + 0.07 * weave;
+	}
+
+	// old grime and dried blood
+	float gr = smoothstep(0.30, 0.95, n1.g * 0.45 + n2.r * 0.35 + n3.r * 0.20);
+	float low = smoothstep(0.55, 0.05, rp.y);
+	if (style != 4) {
+		col = mix(col, col * vec3(0.46, 0.40, 0.34), clamp(gr * look.y * 1.15 + low * 0.45 * n2.r, 0.0, 0.80));
+		float zone = max(1.0 - length((rp - vec3(0.02, 1.36, -0.10)) * vec3(2.6, 2.2, 3.0)), 0.0) + (arm ? smoothstep(0.40, 0.70, ta) * 0.8 : 0.0) + max(1.0 - abs(rp.y - 1.60) * 9.0, 0.0) * front * 0.45;
+		float dried = smoothstep(0.62, 0.80, (n2.g * 0.5 + n3.r * 0.25 + n1.b * 0.25) * 0.75 + zone * 0.42) * gore * step(0.12, look.y);
+		dried *= (m == 0 ? 0.70 : m == 4 ? 0.22 : 0.85);
+		col = mix(col, vec3(0.085, 0.022, 0.014), dried * 0.8);
+	}
+
+	vec3 N = NORMAL;
+	float ao = vc.a;
+
+	// bruising and impact discolouration
+	float br = clamp(vc.b * (0.75 + 0.7 * n3.r), 0.0, 1.0);
+	col = mix(col, m == 0 ? vec3(0.20, 0.075, 0.12) : col * 0.35, br * 0.75);
+
+	// fresh blood on the outside
+	float blood = smoothstep(0.30, 0.52, vc.g + (n3.r - 0.5) * 0.30);
+	vec3 bcol = mix(vec3(0.24, 0.006, 0.006), vec3(0.10, 0.002, 0.003), smoothstep(0.5, 1.0, vc.g));
+	col = mix(col, bcol, blood * 0.96);
+	rough = mix(rough, 0.16 + 0.12 * n3.r, blood);
+	spec = mix(spec, 0.6, blood);
+	metal *= 1.0 - blood;
+	h *= 1.0 - 0.6 * blood;
+
+	// opened flesh: glossy, wet, tissue coloured
+	float edge = vc.r + (n3.r - 0.5) * 0.26;
+	float flesh = smoothstep(0.42, 0.54, edge);
+	if (flesh > 0.001) {
+		vec3 f = tcol;
+		float fib = n3.b * 0.6 + n2.r * 0.4;
+		f *= mix(0.55, 1.35, fib);
+		f = mix(f, vec3(0.30, 0.008, 0.008), smoothstep(0.35, 0.75, n2.g) * 0.55);
+		f = mix(vec3(0.12, 0.004, 0.004), f, smoothstep(0.50, 0.85, edge));
+		f *= mix(0.55, 1.0, ao);
+		col = mix(col, f, flesh);
+		rough = mix(rough, mix(0.30, 0.10, twet) + 0.10 * n3.g, flesh);
+		spec = mix(spec, 0.75, flesh);
+		metal *= 1.0 - flesh;
+		emi = mix(emi, f * 0.035, flesh);
+		h = mix(h, (n3.r * 0.6 + n2.r * 0.8) * 0.0055, flesh);
+		ao = mix(ao, 1.0, flesh * 0.7);
+	}
+
+	NORMAL = bump(N, VERTEX, h);
+	ALBEDO = col;
+	ROUGHNESS = rough;
+	METALLIC = metal;
+	SPECULAR = spec;
+	EMISSION = emi;
+	AO = mix(0.35, 1.0, ao);
+	AO_LIGHT_AFFECT = 0.35;
+}
+
+
