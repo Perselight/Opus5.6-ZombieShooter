@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
@@ -16,7 +16,7 @@ public partial class Main : Node, IGameHost
     public AreaId LastArea { get; private set; } = AreaId.Condition;
 
     public Room Room; public WalkerManager Mgr; public Fx FxNode; public Player Player; public GameUi Ui;
-    Node3D _world; ColorRect _fade; float _fadeT; Task _load; int _warm; bool _warmDone;
+    Node3D _world; ColorRect _fade, _lens; float _fadeT; Task _load; int _warm; bool _warmDone;
     bool _firePress, _aimPress, _fireBlock, _aimBlock, _reload, _care; int _select; Vector2 _look;
     float _fpsT, _noticeT; int _fpsN; string _notice; Color _noticeCol; public bool FocusPause = true;
     static readonly Vector2I WinSize = new(2560, 1440);
@@ -33,6 +33,7 @@ public partial class Main : Node, IGameHost
 
         SetupWindow();
         _world = new Node3D { Name = "World" }; AddChild(_world);
+        var lens = new CanvasLayer { Layer = -5, Name = "Lens" }; AddChild(lens); _lens = new ColorRect { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false, Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/lens.gdshader") } }; _lens.SetAnchorsPreset(Control.LayoutPreset.FullRect); lens.AddChild(_lens);
         Ui = new GameUi { Name = "Ui" }; AddChild(Ui); Ui.WeaponPreview = id => WeaponRigFactory.Create(id);
         Ui.CardApproach = Still("approach"); Ui.CardCondition = Still("condition"); Ui.Init(this);
         var fl = new CanvasLayer { Layer = 90 }; AddChild(fl); _fade = new ColorRect { Color = new Color(0.006f, 0.010f, 0.012f, 0), MouseFilter = Control.MouseFilterEnum.Ignore }; _fade.SetAnchorsPreset(Control.LayoutPreset.FullRect); fl.AddChild(_fade);
@@ -250,6 +251,7 @@ public partial class Main : Node, IGameHost
             Room.Animate(State == Mode.Play ? dt : 0);
             Mgr.Render(State == Mode.Play ? (float)Engine.GetPhysicsInterpolationFraction() : 1f); FxNode.Render(State == Mode.Play ? dt : 0);
         }
+        _lens.Visible = Room != null && State != Mode.Menu;
         FillHud();
     }
 

@@ -51,6 +51,9 @@ public partial class Player : Node3D
         _flashLight.LightColor = new Color(1f, 0.74f, 0.42f); _flashLight.OmniRange = 9f; _flashLight.Visible = false; _flashLight.OmniAttenuation = 1.2f; _flashLight.ShadowEnabled = true; AddChild(_flashLight);
         _flashMat = new ShaderMaterial { Shader = new Shader { Code = FlashCode } };
         _flash = new MeshInstance3D { Mesh = FlashMesh(), MaterialOverride = _flashMat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false, ExtraCullMargin = 2 }; AddChild(_flash);
+        // two small lights that only touch the player's own hands and weapon (render layer 2)
+        Cam.AddChild(new OmniLight3D { Position = new Vector3(0.75f, 0.55f, -1.05f), LightColor = new Color(0.62f, 0.86f, 1f), LightEnergy = 0.70f, OmniRange = 2.2f, LightSpecular = 1.5f, LightCullMask = 2, LightVolumetricFogEnergy = 0 });
+        Cam.AddChild(new OmniLight3D { Position = new Vector3(-0.85f, 0.10f, -0.55f), LightColor = new Color(1f, 0.68f, 0.36f), LightEnergy = 0.34f, OmniRange = 2.0f, LightSpecular = 0.9f, LightCullMask = 2, LightVolumetricFogEnergy = 0 });
         _model = BodyModel.Get(BodyStyle.Player); _model.Upload();
         _skel = RS.SkeletonCreate(); RS.SkeletonAllocateData(_skel, Rig.BoneCount);
         var sc = GetWorld3D().Scenario; var mat = BodyMaterials.Get(BodyStyle.Player);
@@ -58,6 +61,7 @@ public partial class Player : Node3D
         {
             var i = RS.InstanceCreate2(_model.Meshes[s].GetRid(), sc); RS.InstanceAttachSkeleton(i, _skel); RS.InstanceGeometrySetMaterialOverride(i, mat.GetRid());
             RS.InstanceGeometrySetShaderParameter(i, "look", new Vector4(0.5f, 0f, 0.5f, 0.3f)); RS.InstanceSetCustomAabb(i, new Aabb(Vector3.One * -2.5f, Vector3.One * 5f));
+            RS.InstanceSetLayerMask(i, 3);
             if (s == 3) RS.InstanceGeometrySetCastShadowsSetting(i, RS.ShadowCastingSetting.ShadowsOnly);
             else if (s == 2)
             {
@@ -73,7 +77,7 @@ public partial class Player : Node3D
     public WeaponRig RigOf(WeaponId id)
     {
         int i = (int)id; if (_rigs[i] != null) return _rigs[i];
-        var r = WeaponRigFactory.Create(id); r.Visible = false; AddChild(r); return _rigs[i] = r;
+        var r = WeaponRigFactory.Create(id); r.Visible = false; AddChild(r); foreach (var c in r.FindChildren("*", "GeometryInstance3D", true, false)) ((GeometryInstance3D)c).Layers = 3; return _rigs[i] = r;
     }
 
     /// <summary>Fresh encounter.</summary>
@@ -307,7 +311,7 @@ public partial class Player : Node3D
         _recoilV += 2.1f * big * (1 - 0.35f * Aim); _recoilPV += (3.1f * vis) / (1 + 0.12f * vis) * (Aim > 0.5f ? 0.55f : 1f);
         float auto = g.Def.Automatic ? 0.55f : 1f; _kickV += new Vector2(R(-0.35f, 0.35f) * vis, vis * 0.95f) * auto; _rollV += R(-0.5f, 0.5f) * vis * auto; _trauma = MathF.Min(1, _trauma + 0.035f * vis);
         _flashT = 0.045f; _flash.Scale = Vector3.One * R(0.85f, 1.2f) * (0.7f + 0.35f * big) * (g.Def.Id is WeaponId.Pistol9 ? 0.75f : 1f); _flashMat.SetShaderParameter("seed", R(0, 10)); _flash.SetMeta("roll", R(0, 6.28f));
-        _flashLight.LightEnergy = 2.2f + 1.3f * big; _flashLight.OmniRange = 6f + 2.5f * big;
+        _flashLight.LightEnergy = 3.2f + 1.8f * big; _flashLight.OmniRange = 7.5f + 3f * big;
         Fx.Smoke(mz, d, g.Def.Automatic ? 1 : 2 + (int)k / 2, 0.05f + 0.03f * big, g.Def.Automatic ? 0.13f : 0.20f);
         float el = (rep.End - mz).Length(); if (el > 1.5f) Fx.Tracer(mz, rep.End, 0.006f + 0.003f * big);
         if (rig.EjectsCases) Fx.Case_(g.Def.Id, rig.GlobalTransform * rig.EjectPoint, rb.X * R(1.8f, 2.8f) * (_leftK > 0.5f ? 1 : 1) + rb.Y * R(1.2f, 2.1f) + rb.Z * R(-0.2f, 0.5f) + Vel, rb);
@@ -440,8 +444,8 @@ public partial class Player : Node3D
     {
         var st = new SurfaceTool(); st.Begin(Mesh.PrimitiveType.Triangles);
         void Q(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float k) { st.SetColor(new Color(k, 0, 0)); st.SetUV(new Vector2(0, 0)); st.AddVertex(a); st.SetUV(new Vector2(1, 0)); st.AddVertex(b); st.SetUV(new Vector2(1, 1)); st.AddVertex(c); st.SetUV(new Vector2(0, 0)); st.AddVertex(a); st.SetUV(new Vector2(1, 1)); st.AddVertex(c); st.SetUV(new Vector2(0, 1)); st.AddVertex(d); }
-        float s = 0.12f; Q(new(-s, -s, -0.02f), new(s, -s, -0.02f), new(s, s, -0.02f), new(-s, s, -0.02f), 0);
-        for (int i = 0; i < 3; i++) { Vector3 u = new Vector3(MathF.Cos(i * MathF.PI / 3), MathF.Sin(i * MathF.PI / 3), 0) * 0.055f; Vector3 z = new(0, 0, -0.34f); Q(-u, u, u + z, -u + z, 1); }
+        float s = 0.17f; Q(new(-s, -s, -0.02f), new(s, -s, -0.02f), new(s, s, -0.02f), new(-s, s, -0.02f), 0);
+        for (int i = 0; i < 3; i++) { Vector3 u = new Vector3(MathF.Cos(i * MathF.PI / 3), MathF.Sin(i * MathF.PI / 3), 0) * 0.075f; Vector3 z = new(0, 0, -0.46f); Q(-u, u, u + z, -u + z, 1); }
         return st.Commit();
     }
 
@@ -454,7 +458,7 @@ void fragment(){
 	vec2 q = UV * 2.0 - 1.0; float a;
 	if (k < 0.5) { float r = length(q), an = atan(q.y, q.x); float sp = 0.42 + 0.34 * abs(sin(an * 2.5 + seed)) + 0.22 * abs(sin(an * 4.0 + seed * 3.0)); a = pow(clamp(1.0 - r / sp, 0.0, 1.0), 1.5) + 0.8 * pow(clamp(1.0 - r * 2.4, 0.0, 1.0), 2.0); }
 	else { float w = 1.0 - abs(q.x); float l = 1.0 - UV.y; a = pow(clamp(w * (0.35 + 0.9 * UV.y) * 1.2 - (1.0 - l) * 0.55, 0.0, 1.0), 1.4) * smoothstep(0.0, 0.08, UV.y); }
-	ALBEDO = mix(vec3(1.0, 0.42, 0.10), vec3(1.0, 0.90, 0.66), clamp(a * 1.3, 0.0, 1.0)) * a * 9.0 * fade; ALPHA = clamp(a, 0.0, 1.0);
+	ALBEDO = mix(vec3(1.0, 0.30, 0.05), vec3(1.0, 0.86, 0.58), clamp(a * 1.5 - 0.15, 0.0, 1.0)) * a * 12.0 * fade; ALPHA = clamp(a, 0.0, 1.0);
 }";
 }
 

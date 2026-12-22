@@ -6,10 +6,10 @@ namespace Nightglass;
 public static class RoomFactory
 {
     /// <summary>
-    /// Optional screen-space reflections (characters mirror in the wet floor). Costs about 0.65 ms at 2560x1440 on an RTX 5070,
-    /// so it is off by default; set it before calling <see cref="Create"/>. The static reflection probe is always active.
+    /// Screen-space reflections (characters, muzzle flashes and explosions mirror in the wet floor). Costs about 0.65 ms at 2560x1440
+    /// on an RTX 5070; set it before calling <see cref="Create"/>. The static reflection probe is always active.
     /// </summary>
-    public static bool ScreenSpaceReflections { get; set; }
+    public static bool ScreenSpaceReflections { get; set; } = true;
 
     /// <summary>Returns a complete room: environment, lights, geometry, colliders, signage and pads. Add it to the tree and it works.</summary>
     public static Room Create(AreaId area)

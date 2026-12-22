@@ -123,12 +123,13 @@ public abstract partial class FacilityRoom : Room
             TonemapMode = Godot.Environment.ToneMapper.Agx,
             TonemapExposure = exposure,
             SsrEnabled = RoomFactory.ScreenSpaceReflections, SsrMaxSteps = 40, SsrFadeIn = 0.12f, SsrFadeOut = 2f, SsrDepthTolerance = 0.35f,
-            SsaoEnabled = true, SsaoRadius = 0.9f, SsaoIntensity = 2.2f, SsaoPower = 1.4f, SsaoLightAffect = 0.12f,
-            GlowEnabled = true, GlowIntensity = 0.55f, GlowStrength = 1.0f, GlowBloom = 0.03f, GlowHdrThreshold = 1.0f,
+            SsaoEnabled = true, SsaoRadius = 0.85f, SsaoIntensity = 3.0f, SsaoPower = 1.5f, SsaoLightAffect = 0.22f,
+            SsilEnabled = true, SsilRadius = 3.2f, SsilIntensity = 0.85f, SsilSharpness = 0.96f, SsilNormalRejection = 1f,
+            GlowEnabled = true, GlowIntensity = 0.62f, GlowStrength = 1.05f, GlowBloom = 0.035f, GlowHdrThreshold = 1.05f,
             GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Additive,
             VolumetricFogEnabled = true, VolumetricFogDensity = fogDensity, VolumetricFogAlbedo = fogAlbedo,
-            VolumetricFogLength = 44f, VolumetricFogAmbientInject = 0.15f, VolumetricFogAnisotropy = 0.35f, VolumetricFogDetailSpread = 1.6f,
-            AdjustmentEnabled = true, AdjustmentContrast = 1.08f, AdjustmentSaturation = 1.12f,
+            VolumetricFogLength = 44f, VolumetricFogAmbientInject = 0.08f, VolumetricFogAnisotropy = 0.55f, VolumetricFogDetailSpread = 1.6f,
+            AdjustmentEnabled = true, AdjustmentContrast = 1.13f, AdjustmentSaturation = 1.14f,
         };
         AddChild(new WorldEnvironment { Name = "Environment", Environment = e });
         return e;

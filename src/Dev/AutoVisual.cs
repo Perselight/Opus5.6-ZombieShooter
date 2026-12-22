@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading.Tasks;
 using Godot;
 namespace Nightglass;
@@ -55,6 +55,16 @@ public partial class AutoTest
         await Tap(Key.E); GD.Print("shop worst ", await Worst(0.6)); await Tap(Key.Escape); Game.Hud.GroupCount = 40; await Tap(Key.Z); GD.Print("spawn 40 worst ", await Worst(0.5));
         await Tap(Key.F1); await Wait(0.5); await Shot("x_instr40", 1920, 1080); await Tap(Key.F1);
         Game.FocusPause = true; await Tap(Key.F11); await Wait(0.8); GD.Print("state after F11 ", Game.State, " fullscreen ", Game.Fullscreen, " fps ", Game.Hud.Fps); await Tap(Key.F11); await Wait(0.8); GD.Print("state after F11 back ", Game.State); Game.FocusPause = false;
+    }
+    /// <summary>Repeatable set of showcase frames for judging the look of the game.</summary>
+    async Task Beauty()
+    {
+        const int W = 1600, H = 900; await Enter(AreaId.Approach); Game.Hud.RoomIntro = 99; await Wait(1.2); await Shot("v_0_start", W, H);
+        M.Clear(); P.Pos = new Vector3(0, 0, 4); var z = new[] { M.Add(WalkerType.Standard, new Vector3(-0.9f, 0, 1.0f), MathF.PI), M.Add(WalkerType.Runner, new Vector3(1.0f, 0, 0.2f), MathF.PI), M.Add(WalkerType.Armored, new Vector3(-2.3f, 0, -0.8f), MathF.PI), M.Add(WalkerType.Giant, new Vector3(1.9f, 0, -3.2f), MathF.PI) };
+        foreach (var w in z) w.Passive = true; P.Yaw = 0; P.Pitch = 0.02f; await Wait(0.6); await Shot("v_1_group", W, H);
+        await Tap(Key.Key5); await Settle(); Mouse(MouseButton.Left, true); await Wait(0.13); await Shot("v_2_fire", W, H); Mouse(MouseButton.Left, false); await Wait(0.4);
+        var g = Game.Loadout[WeaponId.Magnum500]; g.Ammo = AmmoType.Explosive; M.Shoot(P.EyePos, z[0].ChestPos - P.EyePos, g); await Frames(4); await Shot("v_3_boom", W, H); await Wait(2.4); g.Ammo = AmmoType.Piercing; M.Shoot(P.EyePos, z[2].ChestPos + new Vector3(0, -0.5f, 0) - P.EyePos, g); await Wait(1.2); P.Pitch = -0.35f; await Wait(0.3); await Shot("v_4_after", W, H); await Wait(3.5); P.Pos = z[0].ChestPos.Flat() + new Vector3(0.5f, 0, 1.7f); await Frames(3); LookAt(z[0].ChestPos.Flat()); await Wait(0.2); await Shot("v_7_pool", W, H);
+        await Enter(AreaId.Condition); Game.Hud.RoomIntro = 99; await Tap(Key.Key2); await Settle(); await Shot("v_5_lab", W, H); P.Pos = new Vector3(0, 0, -1.9f); await Tap(Key.Key7); await Settle(); await Shot("v_6_close", W, H); Defaults();
     }
     async Task Attack()
     {

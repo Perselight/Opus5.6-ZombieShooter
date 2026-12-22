@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading.Tasks;
 using Godot;
 
@@ -80,10 +80,10 @@ public static class BodyMaterials
         m.SetShaderParameter("hem", shape.Hem);
         var (j, t, b, s) = style switch
         {
-            BodyStyle.Standard => (new Color(0.40f, 0.46f, 0.38f), new Color(0.33f, 0.37f, 0.33f), new Color(0.13f, 0.12f, 0.12f), new Color(0.80f, 0.78f, 0.72f)),
-            BodyStyle.Armored => (new Color(0.42f, 0.45f, 0.49f), new Color(0.32f, 0.34f, 0.38f), new Color(0.12f, 0.12f, 0.13f), new Color(0.80f, 0.78f, 0.73f)),
-            BodyStyle.Giant => (new Color(0.86f, 0.62f, 0.14f), new Color(0.17f, 0.15f, 0.14f), new Color(0.15f, 0.11f, 0.09f), new Color(0.76f, 0.75f, 0.70f)),
-            BodyStyle.Runner => (new Color(0.74f, 0.07f, 0.06f), new Color(0.15f, 0.15f, 0.18f), new Color(0.62f, 0.62f, 0.60f), new Color(0.83f, 0.80f, 0.75f)),
+            BodyStyle.Standard => (new Color(0.40f, 0.46f, 0.38f), new Color(0.33f, 0.37f, 0.33f), new Color(0.13f, 0.12f, 0.12f), new Color(0.71f, 0.69f, 0.62f)),
+            BodyStyle.Armored => (new Color(0.37f, 0.38f, 0.39f), new Color(0.29f, 0.30f, 0.31f), new Color(0.12f, 0.12f, 0.13f), new Color(0.71f, 0.69f, 0.63f)),
+            BodyStyle.Giant => (new Color(0.86f, 0.62f, 0.14f), new Color(0.17f, 0.15f, 0.14f), new Color(0.15f, 0.11f, 0.09f), new Color(0.68f, 0.67f, 0.61f)),
+            BodyStyle.Runner => (new Color(0.74f, 0.07f, 0.06f), new Color(0.15f, 0.15f, 0.18f), new Color(0.62f, 0.62f, 0.60f), new Color(0.73f, 0.70f, 0.64f)),
             _ => (new Color(0.21f, 0.24f, 0.27f), new Color(0.17f, 0.18f, 0.20f), new Color(0.12f, 0.12f, 0.12f), new Color(0.74f, 0.58f, 0.48f)),
         };
         m.SetShaderParameter("jacket", j); m.SetShaderParameter("trouser", t); m.SetShaderParameter("boot", b); m.SetShaderParameter("skin", s);

@@ -392,10 +392,10 @@ public partial class ConditionRoom : FacilityRoom
     private void BuildLights()
     {
         Color cool = new(0.86f, 0.96f, 1f), amber = new(1f, 0.70f, 0.34f), cyan = new(0.45f, 0.90f, 1f), magenta = new(0.86f, 0.50f, 1f);
-        Spot(V(0f, H - 0.12f, 4.6f), V(0f, 0f, 4.0f), cool, 5.0f, 10f, 66f, true, 0.6f);
-        Spot(V(0f, H - 0.12f, -4.6f), V(0f, 0f, -5.0f), cool, 6.5f, 10f, 64f, true, 0.8f);
-        Spot(V(-LaneX, H - 0.12f, -3.2f), V(-LaneX, 0f, -3.8f), new Color(1f, 0.93f, 0.84f), 5.6f, 10f, 66f, true, 0.6f);
-        Spot(V(LaneX, H - 0.12f, -3.2f), V(LaneX, 0f, -3.8f), new Color(0.96f, 0.92f, 1f), 5.6f, 10f, 66f, true, 0.6f);
+        Spot(V(0f, H - 0.12f, 4.6f), V(0f, 0f, 4.0f), cool, 6.4f, 10f, 66f, true, 0.8f);
+        Spot(V(0f, H - 0.12f, -4.6f), V(0f, 0f, -5.0f), cool, 8.4f, 10f, 64f, true, 1.1f);
+        Spot(V(-LaneX, H - 0.12f, -3.2f), V(-LaneX, 0f, -3.8f), new Color(1f, 0.93f, 0.84f), 7.0f, 10f, 66f, true, 0.9f);
+        Spot(V(LaneX, H - 0.12f, -3.2f), V(LaneX, 0f, -3.8f), new Color(0.96f, 0.92f, 1f), 7.0f, 10f, 66f, true, 0.9f);
 
         Omni(V(-8.2f, 1.5f, -8.0f), amber, 1.3f, 5.5f);
         Omni(V(-8.2f, 1.5f, 1.6f), amber, 1.2f, 5.0f);
@@ -407,6 +407,6 @@ public partial class ConditionRoom : FacilityRoom
         Omni(V(-LaneX, 3.4f, -10.2f), cool, 1.5f, 5f);
         Omni(V(LaneX, 3.4f, -10.2f), cool, 1.5f, 5f);
 
-        MakeEnvironment(new Color(0.68f, 0.80f, 0.83f), 0.68f, 0.006f, new Color(0.78f, 0.88f, 0.90f), 1.3f);
+        MakeEnvironment(new Color(0.65f, 0.78f, 0.83f), 0.52f, 0.0075f, new Color(0.78f, 0.88f, 0.90f), 1.3f);
     }
 }

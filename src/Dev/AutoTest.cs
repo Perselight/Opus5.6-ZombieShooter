@@ -20,7 +20,7 @@ public partial class AutoTest : Node
         try
         {
             await Frames(20);
-            foreach (var n in _name.Split(',')) { GD.Print($"== {n}"); switch (n) { case "tour": await Tour(); break; case "weapons": await WeaponsView(); break; case "cards": await Cards(); break; case "spec": await Spec(); break; case "perf": await Perf(); break; case "play": await Play(); break; case "body": await BodyView(); break; case "soak": await Soak(); break; case "hands": await Hands(); break; case "extra": await SpecExtra(); break; case "hitch": await Hitch(); break; case "marks": await Marks(); break; case "horde": await Horde(); break; case "attack": await Attack(); break; case "walk": await Walk(); break; } }
+            foreach (var n in _name.Split(',')) { GD.Print($"== {n}"); switch (n) { case "tour": await Tour(); break; case "weapons": await WeaponsView(); break; case "cards": await Cards(); break; case "spec": await Spec(); break; case "perf": await Perf(); break; case "play": await Play(); break; case "body": await BodyView(); break; case "soak": await Soak(); break; case "hands": await Hands(); break; case "beauty": await Beauty(); break; case "extra": await SpecExtra(); break; case "hitch": await Hitch(); break; case "marks": await Marks(); break; case "horde": await Horde(); break; case "attack": await Attack(); break; case "walk": await Walk(); break; } }
         }
         catch (Exception e) { GD.PrintErr("AUTOTEST EXCEPTION ", e); _fail++; }
         GD.Print($"AUTOTEST pass {_pass} fail {_fail}"); GetTree().Quit();
@@ -79,9 +79,9 @@ public partial class AutoTest : Node
 
     async Task Perf()
     {
-        await Tap(Key.Key1); await Wait(1.5); GD.Print("fps opening ", Game.Hud.Fps);
+        await Enter(AreaId.Approach); await Wait(1.5); GD.Print("fps opening ", Game.Hud.Fps, " in ", Game.LastArea);
         Game.Hud.GroupCount = 40; Game.Hud.Group = GroupKind.Mixed; var sw = System.Diagnostics.Stopwatch.StartNew(); Game.SpawnGroup(); GD.Print("spawn 40: ", sw.ElapsedMilliseconds, " ms"); await Wait(0.5);
-        for (int i = 0; i < 3; i++) { P.Condition = 100; await Wait(1.0); GD.Print("fps 40 walkers ", Game.Hud.Fps); }
+        for (int i = 0; i < 3; i++) { P.Condition = 100; await Wait(1.0); GD.Print($"fps {M.Walkers.Count} walkers ", Game.Hud.Fps); }
         await Shot("p_crowd"); P.Select(WeaponId.M249); Game.Loadout[WeaponId.M249].Ammo = AmmoType.Piercing; Game.Loadout[WeaponId.M249].Levels[0] = 5; await Wait(0.8); Mouse(MouseButton.Left, true);
         for (int i = 0; i < 5; i++) { P.Condition = 100; LookAt(M.Walkers.Where(w => !w.Dead).OrderBy(w => (w.Pos - P.Pos).Length()).FirstOrDefault()?.ChestPos ?? Vector3.Zero); await Wait(0.8); GD.Print("fps firing ", Game.Hud.Fps, " blood ", Fx.Moving, "/", Fx.Settled); }
         await Shot("p_firing"); Mouse(MouseButton.Left, false); P.Select(WeaponId.Magnum5000); Game.Loadout[WeaponId.Magnum5000].Ammo = AmmoType.Explosive; await Wait(0.6);

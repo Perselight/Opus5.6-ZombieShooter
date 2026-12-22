@@ -109,7 +109,8 @@ public sealed partial class Walker
             p.DripT -= dt * (0.5f + p.BleedRate * 2.2f);
             if (p.DripT > 0) continue;
             p.DripT = RR(0.35f, 1.1f);
-            Fx.Drip(p.ToWorld(p.WoundRest), p.St.LinearVelocity * 0.6f, p.BleedRate);
+            Vector3 wound = p.ToWorld(p.WoundRest); Fx.Drip(wound, p.St.LinearVelocity * 0.6f, p.BleedRate);
+            if ((State == Mode.Down || p.Island != 0) && wound.Y < 0.45f * Scale && p.St.LinearVelocity.LengthSquared() < 0.12f) Fx.Pool(p, wound, p.BleedRate, (p.S <= 3 ? 2.3f : 1.15f) * MathF.Sqrt(Scale));
         }
     }
 

@@ -152,11 +152,11 @@ public partial class ApproachRoom
         Color cool = new(0.80f, 0.93f, 1f), sodium = new(1f, 0.66f, 0.32f), teal = new(0.55f, 0.90f, 1f), warm = new(1f, 0.82f, 0.60f);
 
         // Shadowed key lights: spawn block, mid hall, start area, plus two raking floods for colour.
-        Spot(V(0f, 6.2f, -12.6f), V(0f, 0f, -15.8f), cool, 14f, 16f, 64f, true, 0.9f);
-        Spot(V(0f, 6.2f, -3.2f), V(0f, 0f, -3.6f), warm, 9f, 14f, 62f, true, 1.0f);
-        Spot(V(0.3f, 6.2f, 8.2f), V(0f, 0f, 8.0f), new Color(0.90f, 0.95f, 1f), 8.5f, 14f, 64f, true, 0.7f);
-        Spot(V(-9.3f, 4.6f, -7.2f), V(-0.5f, 0.4f, -10.5f), sodium, 12f, 17f, 46f, true, 1.6f).LightSpecular = 0f;
-        Spot(V(9.3f, 4.6f, 2.2f), V(0.5f, 0.4f, -2.2f), teal, 8f, 17f, 46f, true, 1.4f).LightSpecular = 0f;
+        Spot(V(0f, 6.2f, -12.6f), V(0f, 0f, -15.8f), cool, 18f, 16f, 64f, true, 1.3f);
+        Spot(V(0f, 6.2f, -3.2f), V(0f, 0f, -3.6f), warm, 12.5f, 14f, 62f, true, 1.5f);
+        Spot(V(0.3f, 6.2f, 8.2f), V(0f, 0f, 8.0f), new Color(0.90f, 0.95f, 1f), 11f, 14f, 64f, true, 1.0f);
+        Spot(V(-9.3f, 4.6f, -7.2f), V(-0.5f, 0.4f, -10.5f), sodium, 17f, 17f, 46f, true, 2.4f).LightSpecular = 0f;
+        Spot(V(9.3f, 4.6f, 2.2f), V(0.5f, 0.4f, -2.2f), teal, 12.5f, 17f, 46f, true, 2.2f).LightSpecular = 0f;
 
         foreach (var (p, c) in new[] { (V(-9.3f, 4.6f, -7.2f), RoomPal.Amber), (V(9.3f, 4.6f, 2.2f), RoomPal.Cyan) })
         {
@@ -175,6 +175,6 @@ public partial class ApproachRoom
         Omni(V(-2.2f, 2.3f, 11.4f), sodium, 0.9f, 3.0f, 0.4f);
         _flicker.Add((_flicker[1].Mesh, Omni(V(2.75f, 5.2f, 8.5f), cool, 1.3f, 6f), 1.3f, _flicker[1].Seed));
 
-        MakeEnvironment(new Color(0.46f, 0.66f, 0.72f), 0.50f, 0.010f, new Color(0.72f, 0.84f, 0.88f), 1.3f);
+        MakeEnvironment(new Color(0.46f, 0.65f, 0.72f), 0.42f, 0.0135f, new Color(0.72f, 0.84f, 0.88f), 1.3f);
     }
 }

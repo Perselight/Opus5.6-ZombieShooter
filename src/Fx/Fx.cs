@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Godot;
 using RS = Godot.RenderingServer;
@@ -74,7 +74,7 @@ public partial class Fx : Node3D
     {
         I = this;
         var ball = new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 8, Rings = 4 };
-        var blood = new StandardMaterial3D { AlbedoColor = new Color(0.26f, 0.006f, 0.008f), Roughness = 0.08f, MetallicSpecular = 0.7f, VertexColorUseAsAlbedo = false };
+        var blood = new StandardMaterial3D { AlbedoColor = new Color(0.30f, 0.010f, 0.012f), Roughness = 0.06f, MetallicSpecular = 0.7f, VertexColorUseAsAlbedo = false };
         _bDrop = new Batch(this, ball, blood, _drops.Length);
         _bFrag = new Batch(this, Chunk(), Sh(FragCode), _frags.Length, true);
         _bStain = new Batch(this, new PlaneMesh { Size = Vector2.One }, Sh(StainCode, 1), MaxStains);
@@ -109,11 +109,33 @@ public partial class Fx : Node3D
         var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a); return m;
     }
 
-    public void Setup(WorldQuery w) { _w = w; ClearAll(); }
+    GpuParticles3D _dust;
+
+    public void Setup(WorldQuery w)
+    {
+        _w = w; ClearAll();
+        _dust?.QueueFree(); var a = w.Playable;
+        _dust = new GpuParticles3D
+        {
+            Amount = 1500, Lifetime = 16, Preprocess = 16, Randomness = 1, FixedFps = 30, Interpolate = true, Position = a.GetCenter(), VisibilityAabb = new Aabb(-a.Size * 0.6f, a.Size * 1.2f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            ProcessMaterial = new ParticleProcessMaterial { EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Box, EmissionBoxExtents = a.Size * 0.5f, Gravity = new Vector3(0, -0.012f, 0), Direction = Vector3.Right, Spread = 180, InitialVelocityMin = 0.02f, InitialVelocityMax = 0.09f, ScaleMin = 0.5f, ScaleMax = 1.6f },
+            DrawPass1 = new QuadMesh { Size = Vector2.One * 0.0075f }, MaterialOverride = Sh(DustCode, 2)
+        };
+        AddChild(_dust);
+    }
+
+    const string DustCode = @"shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+varying float f;
+void vertex(){
+	vec4 c = VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0); float s = length(MODEL_MATRIX[0].xyz); f = smoothstep(0.35, 1.2, -c.z) * smoothstep(13.0, 5.0, -c.z);
+	c.xy += VERTEX.xy * s; POSITION = PROJECTION_MATRIX * c; VERTEX = c.xyz;
+}
+void fragment(){ float r = length(UV * 2.0 - 1.0); ALBEDO = vec3(0.55, 0.78, 0.86) * 0.34; ALPHA = smoothstep(1.0, 0.0, r) * f * 0.55; }";
 
     public void ClearAll()
     {
-        _nd = _nf = _ns = _np = _nc = _nl = 0; _bStain.Count = _bMark.Count = 0; _stainNext = _markNext = _settled = 0; _stainGrid.Clear(); _stainDirty = _markDirty = true; _caseNext = 0;
+        _nd = _nf = _ns = _np = _nc = _nl = 0; _bStain.Count = _bMark.Count = 0; _stainNext = _markNext = _settled = 0; _stainGrid.Clear(); _pools.Clear(); _stainDirty = _markDirty = true; _caseNext = 0;
         Render(0);
     }
 
@@ -128,11 +150,12 @@ public partial class Fx : Node3D
     void Burst(Vector3 at, Vector3 dir, int n, float speed, float spread, bool hard)
     {
         dir = dir.LengthSquared() > 1e-5f ? dir.Normalized() : Vector3.Up;
+        n = (int)(n * 1.7f);
         for (int i = 0; i < n; i++)
         {
             if (_nd >= _drops.Length) return;
             float k = R(0.25f, 1f); k *= k;
-            _drops[_nd++] = new Drop { P = at + RV(0.012f), V = (dir + RV(spread)).Normalized() * speed * (0.35f + 1.1f * k) + new Vector3(0, R(0, 0.8f), 0), S = R(0.006f, 0.017f) * (1.15f - 0.5f * k), Life = 5, Hard = hard };
+            _drops[_nd++] = new Drop { P = at + RV(0.012f), V = (dir + RV(spread)).Normalized() * speed * (0.35f + 1.1f * k) + new Vector3(0, R(0, 0.8f), 0), S = R(0.004f, 0.0135f) * (1.15f - 0.5f * k), Life = 5, Hard = hard };
         }
     }
 
@@ -219,10 +242,10 @@ public partial class Fx : Node3D
     {
         if (I == null) return;
         float s = radius;
-        I.AddPuff(at + n * 0.05f, Vector3.Zero, 0.10f + 0.03f * s, s * 0.6f, s * 2.3f, 1f, new Color(1f, 0.80f, 0.50f), 2);
-        for (int i = 0; i < 7; i++) I.AddPuff(at + n * 0.1f * s + I.RV(s * 0.22f), (n * 0.8f + I.RV(0.9f)) * s * 2.4f, I.R(0.16f, 0.34f) + 0.06f * s, s * 0.35f, s * I.R(0.9f, 1.5f), 1f, new Color(1f, 0.52f, 0.16f), 1);
-        for (int i = 0; i < 9; i++) I.AddPuff(at + n * 0.1f + I.RV(s * 0.3f), (n * 0.7f + I.RV(0.8f)) * s * 1.1f, I.R(0.8f, 1.9f), s * 0.4f, s * I.R(1.4f, 2.2f), 0.30f, new Color(0.17f, 0.16f, 0.16f), 0);
-        Sparks(at + n * 0.03f, n, (int)(22 + 20 * s), 6f + 4f * s, new Color(1f, 0.62f, 0.22f));
+        I.AddPuff(at + n * 0.05f, Vector3.Zero, 0.07f + 0.02f * s, s * 0.8f, s * 2.6f, 1f, new Color(1f, 0.72f, 0.40f), 2);
+        for (int i = 0; i < 13; i++) I.AddPuff(at + n * 0.12f * s + I.RV(s * 0.30f), (n * 0.9f + I.RV(1.0f) + Vector3.Up * 0.35f) * s * 2.7f, I.R(0.22f, 0.50f) + 0.08f * s, s * 0.30f, s * I.R(0.75f, 1.45f), 1f, new Color(1f, 0.52f, 0.16f), 1);
+        for (int i = 0; i < 12; i++) I.AddPuff(at + n * 0.1f + I.RV(s * 0.35f), (n * 0.7f + I.RV(0.8f) + Vector3.Up * 0.4f) * s * 1.2f, I.R(1.0f, 2.6f), s * 0.4f, s * I.R(1.5f, 2.6f), 0.30f, new Color(0.105f, 0.10f, 0.10f), 0);
+        Sparks(at + n * 0.03f, n, (int)(46 + 44 * s), 7f + 5f * s, new Color(1f, 0.50f, 0.14f));
         Light(at + n * 0.25f, new Color(1f, 0.62f, 0.30f), 5f + 5f * s, 3f + 5f * s, 0.16f + 0.05f * s);
         if (onWorld) I.Mark(at, n, 0.35f + s * 0.75f, 1);
     }
@@ -264,6 +287,23 @@ public partial class Fx : Node3D
         _bStain.Set(i, b.X * size * sx, b.Y, b.Z * size * sz, at + n * (0.0025f + (i % 97) * 0.00002f), Colors.White, R(0, 1), R(0.25f, 0.55f), 0, 0);
         if (floor) _stainGrid[key] = i;
         _stainDirty = true;
+    }
+
+    readonly Dictionary<Part, (int i, float s)> _pools = new();
+
+    /// <summary>A fallen body bleeds into a slowly spreading pool.</summary>
+    public static void Pool(Part p, Vector3 at, float rate, float limit)
+    {
+        if (I == null || I._w == null || !I._w.Ray(at + Vector3.Up * 0.05f, Vector3.Down, 0.6f, out float t, out Vector3 n) || n.Y < 0.9f) return;
+        Vector3 f = at + Vector3.Up * 0.05f + Vector3.Down * t;
+        if (!I._pools.TryGetValue(p, out var q))
+        {
+            q = (I._stainNext, 0.24f); I._stainNext = (I._stainNext + 1) % MaxStains; I._bStain.Count = Math.Max(I._bStain.Count, q.i + 1); I._settled++;
+            Basis b = Facing(n, I.R(0, 6.28f)); I._bStain.Set(q.i, b.X * q.s, b.Y, b.Z * q.s, f + n * (0.0021f + (q.i % 89) * 0.00002f), Colors.White, I.R(0, 1), 0.75f, 1f, 0);
+        }
+        float g = MathF.Min(limit, q.s + (limit - q.s) * MathF.Min(0.32f, 0.13f + rate * 0.06f)), k = g / q.s; int o = q.i * Batch.Stride; var v = I._bStain.Buf;
+        for (int c = 0; c < 11; c++) if (c % 4 != 3 && c % 4 != 1) v[o + c] *= k;
+        I._pools[p] = (q.i, g); I._stainDirty = true;
     }
 
     // ---- simulation --------------------------------------------------------------------------
@@ -371,14 +411,16 @@ varying vec4 cd; varying vec3 wp;
 void vertex(){ cd = INSTANCE_CUSTOM; wp = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz; }
 void fragment(){
 	vec2 q = UV * 2.0 - 1.0; float r = length(q);
-	float n = texture(noise3, vec3(q * 0.33, cd.x * 7.0)).r, m = texture(noise3, vec3(q * 1.05, cd.x * 5.0 + 0.3)).g;
-	float e = r + (n - 0.5) * 0.85 + (m - 0.5) * 0.34;
-	float body = 1.0 - smoothstep(0.58, 0.66, e);
-	float sat = smoothstep(0.80, 0.86, m) * (1.0 - smoothstep(0.80, 0.98, r));
+	float n = texture(noise3, vec3(q * 0.33, cd.x * 7.0)).r, m = texture(noise3, vec3(q * 1.05, cd.x * 5.0 + 0.3)).g, k = texture(noise3, vec3(q * 0.62, cd.x * 3.0 + 0.6)).a;
+	float an = atan(q.y, q.x); float ray = pow(abs(sin(an * 3.0 + cd.x * 21.0) * sin(an * 5.0 + cd.x * 9.0)), 2.0) * 0.30 * (1.0 - cd.z);
+	float e = r + (n - 0.5) * 0.85 + (m - 0.5) * 0.34 - ray * smoothstep(0.25, 0.6, r);
+	float body = 1.0 - smoothstep(0.56, 0.61, e);
+	float sat = smoothstep(0.74, 0.79, m) * (1.0 - smoothstep(0.84, 0.99, r)) * (1.0 - cd.z);
 	float a = max(body, sat); if (a < 0.02) discard;
 	float th = clamp((0.62 - e) * 2.4, 0.0, 1.0);
-	ALBEDO = mix(vec3(0.17,0.004,0.005), vec3(0.055,0.001,0.002), clamp(th * 0.9 + cd.y * 0.4, 0.0, 1.0));
-	ROUGHNESS = mix(0.22, 0.05, th); SPECULAR = 0.65; ALPHA = a * mix(0.78, 0.97, clamp(th + cd.y, 0.0, 1.0));
+	ALBEDO = mix(vec3(0.066,0.0012,0.0016), vec3(0.014,0.0003,0.0004), clamp(th * 1.1 + cd.y * 0.45, 0.0, 1.0));
+	vec2 g = vec2(dFdx(th), dFdy(th)); NORMAL = normalize(NORMAL + vec3(-g.x, g.y, 0.0) * 1.6 * (1.0 - smoothstep(0.3, 0.9, th)));
+	ROUGHNESS = mix(0.16, 0.035, th); SPECULAR = 0.75; ALPHA = a * mix(0.80, 0.985, clamp(th * 1.4 + cd.y, 0.0, 1.0));
 }";
 
     const string MarkCode = @"shader_type spatial;
@@ -404,7 +446,7 @@ void fragment(){
 uniform sampler3D noise3 : repeat_enable, filter_linear_mipmap;
 varying vec3 op; varying vec4 ic; varying float seed;
 void vertex(){ op = VERTEX; ic = COLOR; seed = INSTANCE_CUSTOM.x; }
-void fragment(){ vec4 n = texture(noise3, op * 0.9 + seed); vec3 c = ic.rgb * (0.55 + 0.9 * n.r); c = mix(c, vec3(0.16,0.004,0.006), smoothstep(0.35, 0.7, n.g)); ALBEDO = c; ROUGHNESS = 0.10 + 0.22 * n.b; SPECULAR = 0.7; }";
+void fragment(){ vec4 n = texture(noise3, op * 0.9 + seed); vec3 c = ic.rgb * (0.24 + 0.42 * n.r); c = mix(c, vec3(0.050,0.0012,0.0018), smoothstep(0.35, 0.7, n.g)); ALBEDO = c; ROUGHNESS = 0.10 + 0.22 * n.b; SPECULAR = 0.7; }";
 
     const string SparkCode = @"shader_type spatial;
 render_mode unshaded, shadows_disabled;
@@ -428,8 +470,14 @@ void fragment(){
 	float n = texture(noise3, vec3(q * 0.42, cd.w + cd.z * 0.35)).r * 0.6 + texture(noise3, vec3(q * 1.1, cd.w * 3.0 + cd.z * 0.5)).g * 0.4;
 	float a = (1.0 - smoothstep(0.35, 1.0, r + (n - 0.5) * 0.7)) * ic.a;
 	vec3 c = ic.rgb;
-	if (cd.y > 1.5) { a = pow(max(1.0 - r, 0.0), 1.6) * ic.a; c *= 14.0; }
-	else if (cd.y > 0.5) { float h = clamp(1.25 - cd.z * 1.1 - r * 0.5 + (n - 0.5) * 1.2, 0.0, 1.0); c = mix(vec3(0.35,0.05,0.01), vec3(1.0,0.62,0.22), h) * (0.6 + 9.0 * h * h); a = clamp(a * 1.6, 0.0, 1.0); }
+	if (cd.y > 1.5) { a = pow(max(1.0 - r, 0.0), 2.6) * ic.a * 0.85; c *= 3.4; }
+	else if (cd.y > 0.5) {
+		float f1 = texture(noise3, vec3(q * 0.30, cd.w * 2.0 + cd.z * 0.25)).r, f2 = texture(noise3, vec3(q * 0.85 + f1 * 0.35, cd.w * 5.0 + cd.z * 0.45)).b, f3 = texture(noise3, vec3(q * 2.1, cd.w * 9.0)).r;
+		float h = 1.12 - r * 1.05 - cd.z * 0.80 + (f1 - 0.5) * 1.05 + (f2 - 0.5) * 0.75 + (f3 - 0.5) * 0.22;
+		a = smoothstep(0.02, 0.26, h) * smoothstep(1.0, 0.80, r) * mix(1.0, 0.55, cd.z);
+		c = mix(vec3(0.012, 0.010, 0.010), vec3(0.62, 0.050, 0.006), smoothstep(0.10, 0.36, h));
+		c = mix(c, vec3(1.75, 0.36, 0.035), smoothstep(0.30, 0.66, h)); c = mix(c, vec3(3.4, 1.45, 0.34), smoothstep(0.70, 1.15, h));
+	}
 	float d = texture(depth_tex, SCREEN_UV).r; vec4 vp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d, 1.0); float dz = VERTEX.z - vp.z / vp.w;
 	a *= smoothstep(0.0, 0.18, dz) * smoothstep(0.12, 0.45, -VERTEX.z);
 	ALBEDO = c; ALPHA = a;
